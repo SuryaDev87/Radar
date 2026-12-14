@@ -1,248 +1,166 @@
-
 # Radar
 
-**Monitor anything. Understand what changed. Only surface what matters.**
+**Monitor websites. Detect meaningful changes. Act on the signals.**
 
-Radar is a web intelligence platform that monitors websites, detects meaningful changes, and turns those changes into actionable signals.
+Radar is a website intelligence platform in active development. It is designed to monitor selected websites, identify changes, and help users focus on information that matters instead of repeatedly checking pages manually.
 
-Instead of repeatedly checking websites manually, users can configure monitors and let Radar watch them.
+The product direction is intentionally focused: turn noisy website changes into useful, explainable signals.
 
-## The Problem
+## Why Radar
 
-Important information is scattered across websites.
+Information that matters is spread across company career pages, competitor websites, supplier catalogs, product pages, release notes, and tender portals. Checking each source manually does not scale.
 
-People regularly check:
-- Job boards for new opportunities.
-- Competitor websites for pricing and product changes.
-- Online stores for price drops and availability.
-- Developer websites for releases and updates.
-- Business websites for announcements and tenders.
+Radar aims to provide one workflow:
 
-Manually checking all these sources is time-consuming and inefficient.
+1. Add a website and define what matters.
+2. Let scheduled monitors check the source.
+3. Detect additions, removals, and modifications.
+4. Apply user-defined relevance rules.
+5. Present useful changes in a signal feed and notify the user.
 
-## Our Solution
+## Product use cases
 
-Radar automates website monitoring.
-
-Users add websites, configure what they care about, and receive notifications when relevant changes occur.
-
-**The goal is not to report every change. The goal is to surface changes that matter.**
-
-## Core Use Cases
-
-| Radar | Purpose |
+| Workflow | Example |
 |---|---|
-| Career Radar | Track job listings, roles, locations and skills. |
-| Price Radar | Monitor product prices, discounts and availability. |
-| Launch Radar | Track product announcements and release notes. |
-| Business Radar | Monitor competitors, suppliers, services and tenders. |
-| Custom Monitor | Track changes on user-provided websites. |
+| Career monitoring | Track selected company career pages for roles, skills, or locations. |
+| Competitor intelligence | Notice pricing, feature, or service-page changes. |
+| Supplier monitoring | Track catalog, stock, or specification updates. |
+| Product and release tracking | Follow announcements and release notes. |
+| Custom monitoring | Watch a user-selected page for specific changes. |
 
-These are different experiences built on a shared monitoring engine.
+## Current status
 
-## Planned Features
+<badge>Early development</badge>
 
-- Website monitoring through configurable URLs.
-- Automatic change detection.
-- Addition, removal and modification tracking.
-- AI-generated change summaries.
-- Relevance filters and custom rules.
-- Collections for organizing monitors.
-- Signal feed for important changes.
-- Historical snapshots and change history.
-- Email notifications.
-- Monitor scheduling and configuration.
+The initial Next.js dashboard foundation is in place. Backend APIs, persistence, scheduling, fetching, change detection, and notifications are planned implementation work—not completed product capabilities.
 
-> Note: This repository is under active development. Features listed here describe the product direction and are not necessarily implemented yet.
+| Area | Status |
+|---|---|
+| Next.js app foundation | Initialized |
+| Dashboard layout and UI components | Initial implementation |
+| FastAPI backend | Planned |
+| PostgreSQL persistence | Planned |
+| Redis and Celery workers | Planned |
+| Website fetching and extraction | Planned |
+| Snapshot and change detection | Planned |
+| Relevance rules and signal feed | Planned |
+| Notifications | Planned |
 
-## Technology Stack
+## Architecture at a glance
+
+```text
+                         USER
+                           |
+                           v
+                    Next.js Web App
+                           |
+                           v
+                       FastAPI
+                           |
+             +-------------+-------------+
+             |                           |
+             v                           v
+        PostgreSQL                    Redis
+     monitors, snapshots,               |
+       events, rules                    v
+                                  Celery Workers
+                                         |
+                                         v
+                                  Monitoring Pipeline
+                                         |
+                     +-------------------+-------------------+
+                     |                   |                   |
+                     v                   v                   v
+                  Fetch               Extract             Normalize
+                     |                   |                   |
+                     +-------------------+-------------------+
+                                         |
+                                         v
+                                  Change Detection
+                                         |
+                                         v
+                                  Relevance Rules
+                                         |
+                                         v
+                               Optional AI Enrichment
+                                         |
+                                         v
+                                  Signal & Notification
+```
+
+See [docs/architecture.md](docs/architecture.md) for component responsibilities, data flow, security boundaries, and implementation status.
+
+## Planned technology
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Web | Next.js, React, TypeScript | Dashboard and user workflows |
+| UI | Tailwind CSS, shadcn/ui | Interface and reusable components |
+| API | Python, FastAPI | Authentication, monitor configuration, and application APIs |
+| Data | PostgreSQL, SQLAlchemy, Alembic | Persistent application data and migrations |
+| Queue | Redis, Celery | Scheduled and asynchronous monitoring |
+| Fetching | HTTPX, BeautifulSoup | HTTP retrieval and HTML extraction |
+| Browser automation | Playwright | Pages that require JavaScript rendering |
+| AI enrichment | Model API (to be selected) | Optional summaries and classification |
+
+The stack describes the intended architecture. Not every component is implemented yet.
+
+## Repository structure
+
+```text
+Radar/
+├── apps/
+│   ├── web/              # Next.js frontend
+│   └── api/              # FastAPI backend (planned)
+├── docs/
+│   └── architecture.md   # Architecture and technical decisions
+├── infrastructure/       # Deployment and infrastructure (planned)
+├── README.md
+├── AGENTS.md
+└── SECURITY.md
+```
+
+Some directories will be added as their corresponding implementation work begins.
+
+## Local development
 
 ### Frontend
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- shadcn/ui
-- Lucide Icons
 
-### Backend
-- Python
-- FastAPI
-- SQLAlchemy
-- PostgreSQL
-- Alembic
+Requirements: Node.js and npm.
 
-### Monitoring and Background Processing
-- HTTPX
-- BeautifulSoup
-- Playwright (for JavaScript-rendered pages when needed)
-- Celery
-- Redis
-
-### AI
-AI services may be used for:
-- Change summarization.
-- Content classification.
-- Information extraction.
-- Relevance evaluation.
-
-AI is not responsible for the core website-fetching process.
-
-### Infrastructure
-- Docker
-- Git and GitHub
-
-## Architecture Overview
-
-Radar is designed around a shared monitoring engine.
-
-```text
-                    USER
-                     |
-                     v
-              Next.js Frontend
-                     |
-                     v
-                FastAPI
-                     |
-          +----------+----------+
-          |                     |
-          v                     v
-     PostgreSQL              Redis
-          |                     |
-          |                     v
-          |              Background Workers
-          |                     |
-          |              Fetch Website
-          |                     |
-          |              Extract Content
-          |                     |
-          |              Normalize Content
-          |                     |
-          |              Detect Changes
-          |                     |
-          |              Apply User Rules
-          |                     |
-          |              AI Analysis (when useful)
-          |                     |
-          +<--------------------+
-          |
-          v
-       Signal Feed
-          |
-          v
-    Notifications
-```
-
-See [docs/architecture.md](docs/architecture.md) for more details.
-
-## Repository Structure
-
-The project is organized as a monorepo.
-
-```text
-radar/
-|
-|-- apps/
-|   |-- web/              # Next.js frontend
-|   |-- api/              # FastAPI backend
-|
-|-- workers/
-|   |-- monitor/          # Website monitoring workers
-|
-|-- packages/
-|   |-- shared/           # Shared contracts and utilities
-|
-|-- infrastructure/
-|   |-- docker/           # Infrastructure configuration
-|
-|-- docs/
-|   |-- architecture.md   # System architecture
-|
-|-- docker-compose.yml
-|-- .env.example
-|-- .gitignore
-|-- AGENTS.md
-|-- SECURITY.md
-|-- README.md
-```
-
-Some directories and files are planned and will be introduced as development progresses.
-
-## Getting Started
-
-### Prerequisites
-
-Install the following:
-
-- Node.js (LTS recommended)
-- npm
-- Python 3.12 or newer, subject to dependency compatibility
-- Git
-- Docker Desktop (when working with backend infrastructure)
-
-### Frontend Setup
-
-```powershell
+```bash
 cd apps/web
 npm install
 npm run dev
 ```
 
-Open:
+Open [http://localhost:3000](http://localhost:3000).
 
-http://localhost:3000
+The backend setup will be documented when its first runnable implementation is committed.
 
-### Backend Setup
+## Engineering principles
 
-The backend is planned with FastAPI. Setup instructions will be added when its initial implementation is committed.
-
-### Environment Variables
-
-Never commit real credentials or API keys.
-
-Use `.env.example` as a template and maintain local secrets in ignored `.env` files.
-
-## Development Principles
-
-1. Build features incrementally.
-2. Keep frontend, backend and monitoring responsibilities separate.
-3. Prefer reusable components and shared services.
-4. Validate and sanitize external website content.
-5. Never expose secrets in source code.
-6. Use AI only where it adds measurable value.
-7. Test important functionality before merging.
-8. Document important architectural decisions.
-
-## Security
-
-Website monitoring introduces risks such as Server-Side Request Forgery (SSRF), malicious page content and credential exposure.
-
-Security must be considered throughout development.
-
-Read [SECURITY.md](SECURITY.md) before contributing.
+- Keep product capabilities and roadmap items clearly separated.
+- Keep website fetching out of synchronous user-facing API requests.
+- Validate URLs and every redirect; defend against SSRF and unsafe network destinations.
+- Treat fetched website content as untrusted input.
+- Prefer deterministic change detection; use AI only where it adds measurable value.
+- Make monitoring observable, retryable, and resource-bounded.
+- Keep secrets out of source control.
+- Document architectural decisions as the implementation evolves.
 
 ## Contributing
 
-We welcome contributions from the project team.
+This project is being built iteratively. Before making changes:
 
-Before starting work:
+1. Read [AGENTS.md](AGENTS.md) and [SECURITY.md](SECURITY.md).
+2. Review the relevant architecture section.
+3. Work on a focused branch.
+4. Test the affected functionality.
+5. Open a pull request with a clear explanation.
 
-1. Read `README.md`.
-2. Read `AGENTS.md`.
-3. Understand the relevant part of the architecture.
-4. Create a separate Git branch for your task.
-5. Test your changes.
-6. Submit a pull request for review.
+## Product direction
 
-Do not push directly to the main branch unless authorized by the team.
+Radar is not intended to be another generic page-diff tool. The goal is to help people follow specific information across the web and understand what changed, why it matters, and what deserves attention.
 
-## Project Status
-
-Radar is currently in its early development stage.
-
-The initial frontend foundation and dashboard UI are being developed. Backend services, database integration, website monitoring and notification workflows are planned next.
-
-## Product Vision
-
-**Don't keep checking. Let Radar watch.**
+**Less checking. Better signals.**
